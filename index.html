@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validation Workflow Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+:root {
+    --bg-page: #f4f5f7;
+    --bg-card: #ffffff;
+    --bg-header: #1a2b4c;
+    --text-primary: #1a2b4c;
+    --text-secondary: #6b7280;
+    --text-on-dark: #ffffff;
+    --positive: #16a34a;
+    --negative: #dc2626;
+    --warning: #d97706;
+    --accent: #2563eb;
+    --purple: #7c3aed;
+    --radius: 10px;
+    --gap: 18px;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: var(--bg-page);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-primary);
+}
+.dashboard-container { max-width: 1440px; margin: 0 auto; padding: 20px; }
+
+/* ---- Tabs ---- */
+.page-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e2e4e9;
+    padding: 0 4px;
+}
+.page-tabs button {
+    border: none;
+    background: none;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.page-tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+.page-tabs button .soon { font-size: 10px; font-weight: 500; background: #eef0f4; color: var(--text-secondary); padding: 1px 6px; border-radius: 8px; }
+
+/* ---- Header ---- */
+.dashboard-header {
+    background: linear-gradient(135deg, #1a2b4c 0%, #2c4270 100%);
+    color: var(--text-on-dark);
+    padding: 22px 26px;
+    border-radius: var(--radius);
+    margin-bottom: var(--gap);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+.dashboard-header h1 { font-size: 21px; font-weight: 600; margin: 0 0 4px 0; }
+.dashboard-header .subtitle { font-size: 13px; color: rgba(255,255,255,0.65); }
+.filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.filter-group { display: flex; flex-direction: column; gap: 4px; }
+.filter-group label { font-size: 11px; color: rgba(255, 255, 255, 0.65); text-transform: uppercase; letter-spacing: 0.5px; }
+.filter-group select {
+    padding: 7px 10px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12); color: var(--text-on-dark); font-size: 13px; min-width: 140px;
+}
+.filter-group select option { background: #1a2b4c; color: var(--text-on-dark); }
+.reset-btn {
+    padding: 7px 14px; border: 1px solid rgba(255,255,255,0.3); border-radius: 6px;
+    background: rgba(255,255,255,0.08); color: var(--text-on-dark); font-size: 13px; cursor: pointer; align-self: flex-end;
+}
+.reset-btn:hover { background: rgba(255,255,255,0.18); }
+
+/* ---- KPI ---- */
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.kpi-card { background: var(--bg-card); border-radius: var(--radius); padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid var(--accent); }
+.kpi-card.warn { border-left-color: var(--warning); }
+.kpi-card.bad { border-left-color: var(--negative); }
+.kpi-card.good { border-left-color: var(--positive); }
+.kpi-card.info { border-left-color: var(--purple); }
+.kpi-label { font-size: 11.5px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.kpi-value { font-size: 25px; font-weight: 700; }
+.kpi-sub { font-size: 11.5px; color: var(--text-secondary); margin-top: 4px; }
+
+/* ---- Section titles ---- */
+.section-title { font-size: 15px; font-weight: 700; margin: 6px 2px 12px; display: flex; align-items: center; gap: 8px; }
+.section-title .count-chip { background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 20px; }
+
+/* ---- Owner queue ---- */
+.owner-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.owner-card { background: var(--bg-card); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden; display: flex; flex-direction: column; }
+.owner-card-head {
+    padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #f0f0f0; cursor: pointer;
+}
+.owner-card-head:hover { background: #f8f9fa; }
+.owner-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.owner-avatar {
+    width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 12px; font-weight: 700; flex-shrink: 0;
+}
+.owner-meta { text-align: right; }
+.owner-count { font-size: 18px; font-weight: 700; }
+.owner-rev { font-size: 11px; color: var(--text-secondary); }
+.owner-list { list-style: none; margin: 0; padding: 0; max-height: 230px; overflow-y: auto; }
+.owner-list li { padding: 9px 18px; border-bottom: 1px solid #f5f5f5; font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.owner-list li:last-child { border-bottom: none; }
+.owner-list .camp-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.owner-list .camp-meta { color: var(--text-secondary); font-size: 11px; white-space: nowrap; }
+.owner-list .camp-rev { font-weight: 600; white-space: nowrap; }
+.age-pill { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 10px; margin-left: 6px; }
+.age-fresh { background: #dcfce7; color: #166534; }
+.age-warn { background: #fef3c7; color: #92400e; }
+.age-stale { background: #fee2e2; color: #991b1b; }
+.owner-empty { padding: 24px 18px; text-align: center; color: var(--text-secondary); font-size: 12.5px; }
+
+/* ---- Charts ---- */
+.chart-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.chart-container { background: var(--bg-card); border-radius: var(--radius); padding: 20px 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.chart-container h3 { font-size: 14px; font-weight: 600; margin: 0 0 14px 0; }
+.chart-container canvas { max-height: 280px; }
+
+/* ---- Table ---- */
+.table-section { background: var(--bg-card); border-radius: var(--radius); padding: 20px 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow-x: auto; }
+.table-section h3 { font-size: 14px; font-weight: 600; margin: 0 0 14px 0; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.data-table thead th {
+    text-align: left; padding: 9px 10px; border-bottom: 2px solid #dee2e6; color: var(--text-secondary);
+    font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;
+    user-select: none; cursor: pointer; position: sticky; top: 0; background: var(--bg-card);
+}
+.data-table thead th:hover { color: var(--text-primary); background: #f8f9fa; }
+.data-table tbody td { padding: 9px 10px; border-bottom: 1px solid #f0f0f0; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.data-table tbody tr:hover { background: #f8f9fa; }
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr.row-uploaded { background: #fffbeb; }
+.data-table tbody tr.row-uploaded:hover { background: #fef3c7; }
+
+.badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.badge-uploaded { background: #e0e7ff; color: #3730a3; }
+.badge-rejected { background: #fee2e2; color: #991b1b; }
+.badge-revenue-approved { background: #dcfce7; color: #166534; }
+.badge-accepted { background: #fef3c7; color: #92400e; }
+.badge-undo-approval { background: #f3e8ff; color: #6b21a8; }
+
+.table-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+.pagination { display: flex; gap: 6px; align-items: center; }
+.pagination button { padding: 4px 10px; border: 1px solid #dee2e6; background: white; border-radius: 5px; cursor: pointer; font-size: 12px; }
+.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+.pagination button:hover:not(:disabled) { background: #f0f0f0; }
+
+.dashboard-footer { text-align: center; font-size: 12px; color: var(--text-secondary); padding: 16px 0 4px; }
+
+@media (max-width: 768px) {
+    .dashboard-header { flex-direction: column; align-items: flex-start; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .chart-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+
+    <nav class="page-tabs">
+        <button class="active">📋 Validation Workflow</button>
+        <button disabled>📈 CR% Trend <span class="soon">next</span></button>
+        <button disabled>💰 Monthly Revenue <span class="soon">next</span></button>
+    </nav>
+
+    <header class="dashboard-header">
+        <div>
+            <h1>Validation Workflow</h1>
+            <div class="subtitle">Campaigns pending validation, split by owner &middot; last 12 months only</div>
+        </div>
+        <div class="filters">
+            <div class="filter-group"><label>Owner</label><select id="f-owner"><option value="">All</option></select></div>
+            <div class="filter-group"><label>Validation Stage</label><select id="f-stage"><option value="">All</option></select></div>
+            <div class="filter-group"><label>Action By</label><select id="f-actionby"><option value="">All</option></select></div>
+            <div class="filter-group"><label>Month</label><select id="f-month"><option value="">All</option></select></div>
+            <button class="reset-btn" id="reset-filters">Reset</button>
+        </div>
+    </header>
+
+    <section class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-label">Total in Progress</div>
+            <div class="kpi-value" id="kpi-total">0</div>
+            <div class="kpi-sub" id="kpi-total-sub"></div>
+        </div>
+        <div class="kpi-card warn">
+            <div class="kpi-label">Uploaded &middot; Needs Validation</div>
+            <div class="kpi-value" id="kpi-uploaded">0</div>
+            <div class="kpi-sub" id="kpi-uploaded-sub"></div>
+        </div>
+        <div class="kpi-card info">
+            <div class="kpi-label">Accepted &middot; Pending Revenue</div>
+            <div class="kpi-value" id="kpi-accepted">0</div>
+        </div>
+        <div class="kpi-card good">
+            <div class="kpi-label">Revenue-Approved &middot; Pending Payout</div>
+            <div class="kpi-value" id="kpi-approved">0</div>
+        </div>
+        <div class="kpi-card bad">
+            <div class="kpi-label">Rejected &middot; Pending Ops Feedback</div>
+            <div class="kpi-value" id="kpi-rejected">0</div>
+            <div class="kpi-sub" id="kpi-rejected-sub"></div>
+        </div>
+    </section>
+
+    <div class="section-title">Uploaded campaigns by owner — daily validation queue <span class="count-chip" id="queue-chip">0 pending</span></div>
+    <section class="owner-row" id="owner-row"></section>
+
+    <section class="chart-row">
+        <div class="chart-container">
+            <h3>Records by Owner &amp; Stage</h3>
+            <canvas id="chart-owner-stage"></canvas>
+        </div>
+        <div class="chart-container">
+            <h3>Overall Stage Split</h3>
+            <canvas id="chart-stage"></canvas>
+        </div>
+    </section>
+
+    <section class="table-section">
+        <h3>Detail Records</h3>
+        <table class="data-table" id="data-table">
+            <thead>
+                <tr>
+                    <th data-key="MONTH">Month</th>
+                    <th data-key="CAMPAIGN_ID">Campaign ID</th>
+                    <th data-key="CAMPAIGN_NAME">Campaign Name</th>
+                    <th data-key="Owner">Owner</th>
+                    <th data-key="Validation_Statge">Stage</th>
+                    <th data-key="VALIDATION_STATUS">Status</th>
+                    <th data-key="Action_DATE">Action Date</th>
+                    <th data-key="Action_By">Action By</th>
+                    <th data-key="Reason">Reason</th>
+                    <th data-key="GROSS_REVENUE">Revenue</th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+        </table>
+        <div class="table-footer">
+            <span id="table-count-label"></span>
+            <div class="pagination">
+                <button id="prev-page">Prev</button>
+                <span id="page-label"></span>
+                <button id="next-page">Next</button>
+            </div>
+        </div>
+    </section>
+
+    <footer class="dashboard-footer">
+        Data as of: <span id="data-date"></span> &middot; Source: campaign validation export (results-20260821-004811.xlsx)
+    </footer>
+</div>
+
+<script>
+const RAW_DATA = [{"MONTH": "2024-11-01", "CAMPAIGN_ID": 503, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Adidas MENA - Links", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-23", "Action_By": "Cinderella Ashraf", "Reason": "", "note": "", "GROSS_REVENUE": 26.13464, "VALIDATION_STATUS": "not-validated", "Owner": "Salah"}, {"MONTH": "2026-03-01", "CAMPAIGN_ID": 526, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Al Matar", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-04-09", "Action_By": "Ahmed Salah", "Reason": "", "note": "", "GROSS_REVENUE": 13631.681226404, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-05-01", "CAMPAIGN_ID": 706, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "WayUp sports", "Validation_Statge": "uploaded", "Action_DATE": "2026-08-20", "Action_By": "Ramy Fahmy TL", "Reason": "", "note": "", "GROSS_REVENUE": 3907.9197468, "VALIDATION_STATUS": "not-validated", "Owner": "Sameh"}, {"MONTH": "2025-01-01", "CAMPAIGN_ID": 509, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Agoda MENA", "Validation_Statge": "accepted", "Action_DATE": "2026-05-10", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 3.53515, "VALIDATION_STATUS": "not-validated", "Owner": "Cinderella"}, {"MONTH": "2026-05-01", "CAMPAIGN_ID": 526, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Al Matar", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-22", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 32032.862760472, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2025-12-01", "CAMPAIGN_ID": 413, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Flyin", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-05-12", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 656.0, "VALIDATION_STATUS": "revenue-approved", "Owner": "Fathi"}, {"MONTH": "2025-04-01", "CAMPAIGN_ID": 509, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Agoda MENA", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-13", "Action_By": "Mustafa Belal", "Reason": "", "note": "", "GROSS_REVENUE": 0.65391, "VALIDATION_STATUS": "not-validated", "Owner": "Cinderella"}, {"MONTH": "2026-02-01", "CAMPAIGN_ID": 61, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Bloomingdales", "Validation_Statge": "rejected", "Action_DATE": "2026-07-13", "Action_By": "Mohamed Fathi Othman", "Reason": "Other", "note": "Will Reuploaded from Omnia", "GROSS_REVENUE": 80661.545697649, "VALIDATION_STATUS": "not-validated", "Owner": "Fathi"}, {"MONTH": "2025-05-01", "CAMPAIGN_ID": 509, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Agoda MENA", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-15", "Action_By": "Cinderella Ashraf", "Reason": "", "note": "", "GROSS_REVENUE": 0.8505, "VALIDATION_STATUS": "approved", "Owner": "Cinderella"}, {"MONTH": "2025-06-01", "CAMPAIGN_ID": 608, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Ibrand", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-04-29", "Action_By": "Ahmed Salah", "Reason": "", "note": "", "GROSS_REVENUE": 2623.065545718, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2022-12-01", "CAMPAIGN_ID": 284, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Al Habib Shop RV", "Validation_Statge": "accepted", "Action_DATE": "2025-01-12", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 60.182827229, "VALIDATION_STATUS": "not-validated", "Owner": "Salah"}, {"MONTH": "2026-05-01", "CAMPAIGN_ID": 429, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Alokozay", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-09", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 594.619027266, "VALIDATION_STATUS": "approved", "Owner": "Salah"}, {"MONTH": "2026-03-01", "CAMPAIGN_ID": 22, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Adidas UAE Coupons", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-07-30", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 1503.5517, "VALIDATION_STATUS": "revenue-approved", "Owner": "Salah"}, {"MONTH": "2026-04-01", "CAMPAIGN_ID": 526, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Al Matar", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-05-13", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 36384.322932351, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-02-01", "CAMPAIGN_ID": 526, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Al Matar", "Validation_Statge": "undo-approval", "Action_DATE": "2026-03-10", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 22441.60114546, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-06-01", "CAMPAIGN_ID": 706, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "WayUp sports", "Validation_Statge": "uploaded", "Action_DATE": "2026-08-20", "Action_By": "Ramy Fahmy TL", "Reason": "", "note": "", "GROSS_REVENUE": 3703.97594904, "VALIDATION_STATUS": "not-validated", "Owner": "Sameh"}, {"MONTH": "2025-07-01", "CAMPAIGN_ID": 608, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Ibrand", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-04-29", "Action_By": "Ahmed Salah", "Reason": "", "note": "", "GROSS_REVENUE": 1855.492719546, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-06-01", "CAMPAIGN_ID": 40, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Vogacloset", "Validation_Statge": "uploaded", "Action_DATE": "2026-08-20", "Action_By": "Cinderella Ashraf", "Reason": "", "note": "", "GROSS_REVENUE": 8120.4805, "VALIDATION_STATUS": "not-validated", "Owner": "Salah"}, {"MONTH": "2025-07-01", "CAMPAIGN_ID": 509, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Agoda MENA", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-15", "Action_By": "Cinderella Ashraf", "Reason": "", "note": "", "GROSS_REVENUE": 1.82289, "VALIDATION_STATUS": "approved", "Owner": "Cinderella"}, {"MONTH": "2026-07-01", "CAMPAIGN_ID": 505, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "The Entertainer", "Validation_Statge": "rejected", "Action_DATE": "2026-08-11", "Action_By": "Ahmed Salah", "Reason": "High Cancellation Rate", "note": "", "GROSS_REVENUE": 33.11050938, "VALIDATION_STATUS": "not-validated", "Owner": "Salah"}, {"MONTH": "2024-12-01", "CAMPAIGN_ID": 480, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "AliExpress GCC - Links", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-20", "Action_By": "Mustafa Belal", "Reason": "", "note": "", "GROSS_REVENUE": 30.619541, "VALIDATION_STATUS": "not-validated", "Owner": "Sameh"}, {"MONTH": "2025-08-01", "CAMPAIGN_ID": 509, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Agoda MENA", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-15", "Action_By": "Cinderella Ashraf", "Reason": "", "note": "", "GROSS_REVENUE": 0.97239, "VALIDATION_STATUS": "approved", "Owner": "Cinderella"}, {"MONTH": "2025-08-01", "CAMPAIGN_ID": 608, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Ibrand", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-04-29", "Action_By": "Ahmed Salah", "Reason": "", "note": "", "GROSS_REVENUE": 72.076756769, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 248, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "ToYou", "Validation_Statge": "rejected", "Action_DATE": "2026-06-11", "Action_By": "Mohamed Fathi Othman", "Reason": "Other", "note": "High CR Jan & Feb checking with the client for the deduction reasons", "GROSS_REVENUE": 41319.5999999999, "VALIDATION_STATUS": "not-validated", "Owner": "Cinderella"}, {"MONTH": "2026-07-01", "CAMPAIGN_ID": 742, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Almanea", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-09", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 13415.954369913, "VALIDATION_STATUS": "approved", "Owner": "Salah"}, {"MONTH": "2026-04-01", "CAMPAIGN_ID": 171, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Adidas KSA Coupons", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-02", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 4116.602396521, "VALIDATION_STATUS": "revenue-approved", "Owner": "Cinderella"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 569, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Adidas KSA - Links", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-08", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 27.709752, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 720, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Mazeed.sa", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-08", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 37.363620036, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-06-01", "CAMPAIGN_ID": 429, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Alokozay", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-09", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 925.98475992, "VALIDATION_STATUS": "approved", "Owner": "Salah"}, {"MONTH": "2026-03-01", "CAMPAIGN_ID": 429, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Alokozay", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-09", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 1147.390006554, "VALIDATION_STATUS": "approved", "Owner": "Salah"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 703, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "RDX Sports Global", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-08", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 24.0, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-06-01", "CAMPAIGN_ID": 202, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "MAX Fashion", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-09", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 76042.145108073, "VALIDATION_STATUS": "approved", "Owner": "Cinderella"}, {"MONTH": "2025-08-01", "CAMPAIGN_ID": 413, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Flyin", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-05-12", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 4976.0, "VALIDATION_STATUS": "revenue-approved", "Owner": "Fathi"}, {"MONTH": "2025-06-01", "CAMPAIGN_ID": 509, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Agoda MENA", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-15", "Action_By": "Cinderella Ashraf", "Reason": "", "note": "", "GROSS_REVENUE": 0.43425, "VALIDATION_STATUS": "approved", "Owner": "Cinderella"}, {"MONTH": "2026-07-01", "CAMPAIGN_ID": 526, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Al Matar", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-19", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 37841.406807199, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-06-01", "CAMPAIGN_ID": 526, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Al Matar", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-07-22", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 30232.778768014, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2024-11-01", "CAMPAIGN_ID": 480, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "AliExpress GCC - Links", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-20", "Action_By": "Mustafa Belal", "Reason": "", "note": "", "GROSS_REVENUE": 100.051162, "VALIDATION_STATUS": "not-validated", "Owner": "Sameh"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 721, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Jameel KSA", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-08", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 20.0, "VALIDATION_STATUS": "revenue-approved", "Owner": "Cinderella"}, {"MONTH": "2026-03-01", "CAMPAIGN_ID": 171, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Adidas KSA Coupons", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-02", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 5128.636498194, "VALIDATION_STATUS": "revenue-approved", "Owner": "Cinderella"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 664, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Keeta SAU - Links", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-08", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 0.0, "VALIDATION_STATUS": "revenue-approved", "Owner": "Fathi"}, {"MONTH": "2025-10-01", "CAMPAIGN_ID": 413, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Flyin", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-05-12", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 1512.0, "VALIDATION_STATUS": "revenue-approved", "Owner": "Fathi"}, {"MONTH": "2024-10-01", "CAMPAIGN_ID": 480, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "AliExpress GCC - Links", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-15", "Action_By": "Cinderella Ashraf", "Reason": "", "note": "", "GROSS_REVENUE": 130.79643, "VALIDATION_STATUS": "not-validated", "Owner": "Sameh"}, {"MONTH": "2026-04-01", "CAMPAIGN_ID": 248, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "ToYou", "Validation_Statge": "uploaded", "Action_DATE": "2026-06-22", "Action_By": "Abdelrahman Sultan", "Reason": "", "note": "", "GROSS_REVENUE": 27243.4000000006, "VALIDATION_STATUS": "not-validated", "Owner": "Cinderella"}, {"MONTH": "2024-10-01", "CAMPAIGN_ID": 343, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "H&M Link based", "Validation_Statge": "uploaded", "Action_DATE": "2026-05-05", "Action_By": "Cinderella Ashraf", "Reason": "", "note": "", "GROSS_REVENUE": 10.0, "VALIDATION_STATUS": "not-validated", "Owner": "Fathi"}, {"MONTH": "2026-04-01", "CAMPAIGN_ID": 429, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Alokozay", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-09", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 1085.471984718, "VALIDATION_STATUS": "approved", "Owner": "Salah"}, {"MONTH": "2023-04-01", "CAMPAIGN_ID": 437, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "test campaign", "Validation_Statge": "uploaded", "Action_DATE": "2026-07-05", "Action_By": "Developer", "Reason": "", "note": "", "GROSS_REVENUE": 0.408441, "VALIDATION_STATUS": "not-validated", "Owner": "Salah"}, {"MONTH": "2026-02-01", "CAMPAIGN_ID": 429, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Alokozay", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-09", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 1158.36726687, "VALIDATION_STATUS": "approved", "Owner": "Salah"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 488, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "IHG AMEA (Asia - Middle East & Africa)", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-08", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 706.004, "VALIDATION_STATUS": "revenue-approved", "Owner": "Cinderella"}, {"MONTH": "2026-04-01", "CAMPAIGN_ID": 22, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Adidas UAE Coupons", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-07-30", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 972.010284, "VALIDATION_STATUS": "revenue-approved", "Owner": "Salah"}, {"MONTH": "2026-05-01", "CAMPAIGN_ID": 673, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Expedia UAE - Links", "Validation_Statge": "uploaded", "Action_DATE": "2026-08-14", "Action_By": "Garima Kausha", "Reason": "", "note": "", "GROSS_REVENUE": 660.6216, "VALIDATION_STATUS": "not-validated", "Owner": "Sameh"}, {"MONTH": "2025-11-01", "CAMPAIGN_ID": 413, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Flyin", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-05-12", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 1592.0, "VALIDATION_STATUS": "revenue-approved", "Owner": "Fathi"}, {"MONTH": "2026-02-01", "CAMPAIGN_ID": 22, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Adidas UAE Coupons", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-04", "Action_By": "Ahmed Salah", "Reason": "", "note": "", "GROSS_REVENUE": 1310.494752, "VALIDATION_STATUS": "revenue-approved", "Owner": "Salah"}, {"MONTH": "2025-11-01", "CAMPAIGN_ID": 649, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Circle", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-04-26", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 145.0, "VALIDATION_STATUS": "revenue-approved", "Owner": "Salah"}, {"MONTH": "2026-03-01", "CAMPAIGN_ID": 248, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "ToYou", "Validation_Statge": "uploaded", "Action_DATE": "2026-06-22", "Action_By": "Abdelrahman Sultan", "Reason": "", "note": "", "GROSS_REVENUE": 9410.00000000002, "VALIDATION_STATUS": "not-validated", "Owner": "Cinderella"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 526, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Al Matar", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-03-03", "Action_By": "Ahmed Salah", "Reason": "", "note": "", "GROSS_REVENUE": 28541.204076625, "VALIDATION_STATUS": "revenue-approved", "Owner": "Sameh"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 700, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Jarir Bookstore (QAT KU BH UAE -Links)", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-08", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 7.923622, "VALIDATION_STATUS": "revenue-approved", "Owner": "Fathi"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 718, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Jazeera Airways- Links", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-08", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 20.304806264, "VALIDATION_STATUS": "revenue-approved", "Owner": "Cinderella"}, {"MONTH": "2025-04-01", "CAMPAIGN_ID": 464, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "CAFU", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-07", "Action_By": "Cinderella Ashraf", "Reason": "", "note": "", "GROSS_REVENUE": 14.0, "VALIDATION_STATUS": "not-validated", "Owner": "Cinderella"}, {"MONTH": "2026-01-01", "CAMPAIGN_ID": 22, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Adidas UAE Coupons", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-06-04", "Action_By": "Ahmed Salah", "Reason": "", "note": "", "GROSS_REVENUE": 773.770326, "VALIDATION_STATUS": "revenue-approved", "Owner": "Salah"}, {"MONTH": "2026-02-01", "CAMPAIGN_ID": 248, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "ToYou", "Validation_Statge": "rejected", "Action_DATE": "2026-06-11", "Action_By": "Mohamed Fathi Othman", "Reason": "Other", "note": "High CR Jan & Feb checking with the client for the deduction reasons", "GROSS_REVENUE": 14751.4, "VALIDATION_STATUS": "not-validated", "Owner": "Cinderella"}, {"MONTH": "2025-02-01", "CAMPAIGN_ID": 509, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Agoda MENA", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-13", "Action_By": "Mustafa Belal", "Reason": "", "note": "", "GROSS_REVENUE": 0.31551, "VALIDATION_STATUS": "not-validated", "Owner": "Cinderella"}, {"MONTH": "2026-02-01", "CAMPAIGN_ID": 562, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Temu - Coupons", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-08-02", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 70304.70508, "VALIDATION_STATUS": "revenue-approved", "Owner": "Cinderella"}, {"MONTH": "2026-04-01", "CAMPAIGN_ID": 706, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "WayUp sports", "Validation_Statge": "rejected", "Action_DATE": "2026-08-20", "Action_By": "Ahmed Salah", "Reason": "High Cancellation Rate", "note": "", "GROSS_REVENUE": 2330.5866384, "VALIDATION_STATUS": "not-validated", "Owner": "Sameh"}, {"MONTH": "2025-03-01", "CAMPAIGN_ID": 509, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Agoda MENA", "Validation_Statge": "uploaded", "Action_DATE": "2026-04-13", "Action_By": "Mustafa Belal", "Reason": "", "note": "", "GROSS_REVENUE": 0.0747, "VALIDATION_STATUS": "not-validated", "Owner": "Cinderella"}, {"MONTH": "2025-09-01", "CAMPAIGN_ID": 413, "LEGAL_ENTITY_Status": "--", "CAMPAIGN_NAME": "Flyin", "Validation_Statge": "revenue-approved", "Action_DATE": "2026-05-12", "Action_By": "Mahmoud Soror", "Reason": "", "note": "", "GROSS_REVENUE": 3448.0, "VALIDATION_STATUS": "revenue-approved", "Owner": "Fathi"}];
+
+const COLORS = ['#2563eb', '#16a34a', '#d97706', '#dc2626', '#7c3aed', '#0891b2'];
+const STAGE_COLORS = {
+    'uploaded': '#6366f1',
+    'rejected': '#dc2626',
+    'revenue-approved': '#16a34a',
+    'accepted': '#d97706',
+    'undo-approval': '#7c3aed'
+};
+const OWNER_COLORS = { 'Sameh': '#2563eb', 'Cinderella': '#db2777', 'Salah': '#16a34a', 'Fathi': '#d97706' };
+
+// Keep only the trailing 12 months (rolling window based on today's date) — anything older is dropped entirely.
+function last12MonthsFilter(data) {
+    const now = new Date();
+    const cutoff = new Date(now.getFullYear(), now.getMonth() - 11, 1); // first day of month, 11 months back = 12-month window incl. current month
+    return data.filter(r => new Date(r.MONTH + 'T00:00:00') >= cutoff);
+}
+const DATA_12M = last12MonthsFilter(RAW_DATA);
+
+function fmtCurrency(v) {
+    if (Math.abs(v) >= 1e6) return '$' + (v/1e6).toFixed(2) + 'M';
+    if (Math.abs(v) >= 1e3) return '$' + (v/1e3).toFixed(1) + 'K';
+    return '$' + v.toFixed(2);
+}
+function fmtNumber(v) { return v.toLocaleString(); }
+function initials(name) {
+    return name.split(' ').map(p => p[0]).join('').slice(0,2).toUpperCase();
+}
+function daysAgo(dateStr) {
+    if (!dateStr) return null;
+    const d = new Date(dateStr + 'T00:00:00');
+    const now = new Date();
+    return Math.floor((now - d) / (1000*60*60*24));
+}
+function agePill(days) {
+    if (days === null) return '';
+    let cls = 'age-fresh';
+    if (days > 30) cls = 'age-stale';
+    else if (days > 10) cls = 'age-warn';
+    return `<span class="age-pill ${cls}">${days}d</span>`;
+}
+
+class Dashboard {
+    constructor(data) {
+        this.rawData = data;
+        this.filtered = data;
+        this.charts = {};
+        this.sortKey = 'MONTH';
+        this.sortDir = 'desc';
+        this.page = 0;
+        this.pageSize = 15;
+        this.init();
+    }
+
+    init() {
+        this.populateFilterOptions();
+        this.attachEvents();
+        this.applyFilters();
+        document.getElementById('data-date').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    populateFilterOptions() {
+        const owners = [...new Set(this.rawData.map(r => r.Owner))].sort();
+        const stages = [...new Set(this.rawData.map(r => r.Validation_Statge))].sort();
+        const actionBys = [...new Set(this.rawData.map(r => r.Action_By).filter(Boolean))].sort();
+        const months = [...new Set(this.rawData.map(r => r.MONTH))].sort();
+
+        this.fillSelect('f-owner', owners);
+        this.fillSelect('f-stage', stages);
+        this.fillSelect('f-actionby', actionBys);
+        this.fillSelect('f-month', months, m => {
+            const d = new Date(m + 'T00:00:00');
+            return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+        });
+    }
+
+    fillSelect(id, values, labelFn) {
+        const sel = document.getElementById(id);
+        values.forEach(v => {
+            const opt = document.createElement('option');
+            opt.value = v;
+            opt.textContent = labelFn ? labelFn(v) : v;
+            sel.appendChild(opt);
+        });
+    }
+
+    attachEvents() {
+        ['f-owner', 'f-stage', 'f-actionby', 'f-month'].forEach(id => {
+            document.getElementById(id).addEventListener('change', () => { this.page = 0; this.applyFilters(); });
+        });
+        document.getElementById('reset-filters').addEventListener('click', () => {
+            ['f-owner', 'f-stage', 'f-actionby', 'f-month'].forEach(id => document.getElementById(id).value = '');
+            this.page = 0;
+            this.applyFilters();
+        });
+        document.querySelectorAll('.data-table thead th').forEach(th => {
+            th.addEventListener('click', () => {
+                const key = th.dataset.key;
+                if (this.sortKey === key) { this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc'; }
+                else { this.sortKey = key; this.sortDir = 'asc'; }
+                this.renderTable();
+            });
+        });
+        document.getElementById('prev-page').addEventListener('click', () => { if (this.page > 0) { this.page--; this.renderTable(); } });
+        document.getElementById('next-page').addEventListener('click', () => {
+            const maxPage = Math.ceil(this.filtered.length / this.pageSize) - 1;
+            if (this.page < maxPage) { this.page++; this.renderTable(); }
+        });
+    }
+
+    applyFilters() {
+        const owner = document.getElementById('f-owner').value;
+        const stage = document.getElementById('f-stage').value;
+        const actionby = document.getElementById('f-actionby').value;
+        const month = document.getElementById('f-month').value;
+
+        this.filtered = this.rawData.filter(r => {
+            if (owner && r.Owner !== owner) return false;
+            if (stage && r.Validation_Statge !== stage) return false;
+            if (actionby && r.Action_By !== actionby) return false;
+            if (month && r.MONTH !== month) return false;
+            return true;
+        });
+
+        this.renderKPIs();
+        this.renderOwnerQueue();
+        this.renderCharts();
+        this.renderTable();
+    }
+
+    renderKPIs() {
+        const d = this.filtered;
+        const total = d.length;
+        const uploaded = d.filter(r => r.Validation_Statge === 'uploaded');
+        const accepted = d.filter(r => r.Validation_Statge === 'accepted');
+        const approved = d.filter(r => r.Validation_Statge === 'revenue-approved');
+        const rejected = d.filter(r => r.Validation_Statge === 'rejected');
+        const uploadedRevenue = uploaded.reduce((s, r) => s + r.GROSS_REVENUE, 0);
+        const rejectedRevenue = rejected.reduce((s, r) => s + r.GROSS_REVENUE, 0);
+
+        document.getElementById('kpi-total').textContent = fmtNumber(total);
+        document.getElementById('kpi-total-sub').textContent = `of ${this.rawData.length} total records`;
+        document.getElementById('kpi-uploaded').textContent = fmtNumber(uploaded.length);
+        document.getElementById('kpi-uploaded-sub').textContent = `${fmtCurrency(uploadedRevenue)} pending review`;
+        document.getElementById('kpi-accepted').textContent = fmtNumber(accepted.length);
+        document.getElementById('kpi-approved').textContent = fmtNumber(approved.length);
+        document.getElementById('kpi-rejected').textContent = fmtNumber(rejected.length);
+        document.getElementById('kpi-rejected-sub').textContent = `${fmtCurrency(rejectedRevenue)} at risk`;
+    }
+
+    renderOwnerQueue() {
+        const owners = [...new Set(this.rawData.map(r => r.Owner))].sort();
+        const container = document.getElementById('owner-row');
+        container.innerHTML = '';
+
+        // Queue = uploaded campaigns within the CURRENT filter set (respecting owner/month/etc. filters other than stage)
+        const stageFilterVal = document.getElementById('f-stage').value;
+        const queueSource = stageFilterVal ? this.filtered.filter(r => r.Validation_Statge === 'uploaded') : this.filtered.filter(r => r.Validation_Statge === 'uploaded');
+        document.getElementById('queue-chip').textContent = `${queueSource.length} pending`;
+
+        owners.forEach(owner => {
+            const ownerQueue = queueSource.filter(r => r.Owner === owner).sort((a,b) => (daysAgo(a.Action_DATE) ?? 0) < (daysAgo(b.Action_DATE) ?? 0) ? 1 : -1);
+            const revenue = ownerQueue.reduce((s, r) => s + r.GROSS_REVENUE, 0);
+            const color = OWNER_COLORS[owner] || '#6b7280';
+
+            const card = document.createElement('div');
+            card.className = 'owner-card';
+            let listHtml = '';
+            if (ownerQueue.length === 0) {
+                listHtml = `<div class="owner-empty">No campaigns awaiting validation 🎉</div>`;
+            } else {
+                listHtml = '<ul class="owner-list">' + ownerQueue.map(r => {
+                    const d = daysAgo(r.Action_DATE);
+                    const monthLabel = new Date(r.MONTH + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+                    return `<li>
+                        <div style="min-width:0;">
+                            <div class="camp-name" title="${r.CAMPAIGN_NAME}">${r.CAMPAIGN_NAME}</div>
+                            <div class="camp-meta">${monthLabel} &middot; #${r.CAMPAIGN_ID}${agePill(d)}</div>
+                        </div>
+                        <div class="camp-rev">${fmtCurrency(r.GROSS_REVENUE)}</div>
+                    </li>`;
+                }).join('') + '</ul>';
+            }
+
+            card.innerHTML = `
+                <div class="owner-card-head">
+                    <div class="owner-name">
+                        <span class="owner-avatar" style="background:${color}">${initials(owner)}</span>
+                        ${owner}
+                    </div>
+                    <div class="owner-meta">
+                        <div class="owner-count">${ownerQueue.length}</div>
+                        <div class="owner-rev">${fmtCurrency(revenue)}</div>
+                    </div>
+                </div>
+                ${listHtml}
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    renderCharts() {
+        this.renderOwnerStageChart();
+        this.renderStageChart();
+    }
+
+    renderOwnerStageChart() {
+        const owners = [...new Set(this.rawData.map(r => r.Owner))].sort();
+        const stages = [...new Set(this.rawData.map(r => r.Validation_Statge))];
+        const datasets = stages.map(stage => ({
+            label: stage,
+            data: owners.map(o => this.filtered.filter(r => r.Owner === o && r.Validation_Statge === stage).length),
+            backgroundColor: STAGE_COLORS[stage] || '#888',
+            borderRadius: 4
+        }));
+        this.upsertChart('chart-owner-stage', 'bar', { labels: owners, datasets }, {
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10.5 } } } },
+            scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }
+        });
+    }
+
+    renderStageChart() {
+        const map = {};
+        this.filtered.forEach(r => { map[r.Validation_Statge] = (map[r.Validation_Statge] || 0) + 1; });
+        const labels = Object.keys(map);
+        const values = labels.map(l => map[l]);
+        const colors = labels.map(l => STAGE_COLORS[l] || '#888');
+        this.upsertChart('chart-stage', 'doughnut', { labels, datasets: [{ data: values, backgroundColor: colors }] }, {
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        });
+    }
+
+    upsertChart(canvasId, type, data, extraOptions) {
+        const ctx = document.getElementById(canvasId).getContext('2d');
+        if (this.charts[canvasId]) {
+            this.charts[canvasId].data = data;
+            this.charts[canvasId].options = { ...this.charts[canvasId].options, ...extraOptions };
+            this.charts[canvasId].update('none');
+        } else {
+            this.charts[canvasId] = new Chart(ctx, { type, data, options: { responsive: true, maintainAspectRatio: true, animation: { duration: 300 }, ...extraOptions } });
+        }
+    }
+
+    renderTable() {
+        const sorted = [...this.filtered].sort((a, b) => {
+            let av = a[this.sortKey], bv = b[this.sortKey];
+            if (this.sortKey === 'GROSS_REVENUE' || this.sortKey === 'CAMPAIGN_ID') { av = Number(av); bv = Number(bv); }
+            if (av < bv) return this.sortDir === 'asc' ? -1 : 1;
+            if (av > bv) return this.sortDir === 'asc' ? 1 : -1;
+            return 0;
+        });
+
+        const start = this.page * this.pageSize;
+        const pageData = sorted.slice(start, start + this.pageSize);
+
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+        pageData.forEach(r => {
+            const tr = document.createElement('tr');
+            if (r.Validation_Statge === 'uploaded') tr.classList.add('row-uploaded');
+            const stageClass = 'badge-' + r.Validation_Statge;
+            tr.innerHTML = `
+                <td>${new Date(r.MONTH + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short' })}</td>
+                <td>${r.CAMPAIGN_ID}</td>
+                <td title="${r.CAMPAIGN_NAME}">${r.CAMPAIGN_NAME}</td>
+                <td>${r.Owner}</td>
+                <td><span class="badge ${stageClass}">${r.Validation_Statge}</span></td>
+                <td>${r.VALIDATION_STATUS}</td>
+                <td>${r.Action_DATE ? new Date(r.Action_DATE + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-'}</td>
+                <td title="${r.Action_By}">${r.Action_By || '-'}</td>
+                <td title="${r.note || ''}">${r.Reason || '-'}</td>
+                <td>${fmtCurrency(r.GROSS_REVENUE)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        const totalPages = Math.max(1, Math.ceil(sorted.length / this.pageSize));
+        document.getElementById('page-label').textContent = `Page ${this.page + 1} of ${totalPages}`;
+        document.getElementById('table-count-label').textContent = `Showing ${start + 1}-${Math.min(start + this.pageSize, sorted.length)} of ${sorted.length}`;
+        document.getElementById('prev-page').disabled = this.page === 0;
+        document.getElementById('next-page').disabled = this.page >= totalPages - 1;
+    }
+}
+
+const dashboard = new Dashboard(DATA_12M);
+</script>
+</body>
+</html>
